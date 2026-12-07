@@ -5,6 +5,7 @@ import { formatDate } from "@/lib/utils";
 
 export default async function ClientReportsPage() {
   const { business } = await requireClient();
+  const isDemo = Boolean(business.isDemoWorkspace);
 
   const reports = await prisma.report.findMany({
     where: { businessId: business.id },
@@ -14,15 +15,23 @@ export default async function ClientReportsPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12">
       <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-2">
-        <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1 text-xs font-semibold text-blue-700">
+        <div
+          className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-semibold ${
+            isDemo
+              ? "border-amber-200 bg-amber-50 text-amber-800"
+              : "border-blue-200 bg-blue-50 text-blue-700"
+          }`}
+        >
           <BarChart3 className="w-3.5 h-3.5" />
-          GROWTH & READINESS REPORTING
+          {isDemo ? "DEMO CLIENT WORKSPACE • SAMPLE REPORT" : "GROWTH & READINESS REPORTING"}
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-          Performance & Growth Reports
+          {isDemo ? "Sample Growth & Readiness Reports" : "Performance & Growth Reports"}
         </h1>
         <p className="text-xs sm:text-sm text-slate-500">
-          Structured monthly performance audits, readiness metrics, and prioritized optimization recommendations.
+          {isDemo
+            ? "Illustrative sample monthly report demonstrating VyparX readiness metrics and prioritized recommendations."
+            : "Structured monthly performance audits, readiness metrics, and prioritized optimization recommendations."}
         </p>
       </div>
 
@@ -45,9 +54,16 @@ export default async function ClientReportsPage() {
               <div key={r.id} className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
                   <div>
-                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase bg-blue-100 text-blue-800">
-                      {r.period}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase bg-blue-100 text-blue-800">
+                        {r.period}
+                      </span>
+                      {isDemo && (
+                        <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase bg-amber-100 text-amber-800">
+                          Sample Report
+                        </span>
+                      )}
+                    </div>
                     <h2 className="text-xl font-bold text-slate-900 mt-1">{r.title}</h2>
                   </div>
                   <div className="text-xs text-slate-400 flex items-center gap-1">

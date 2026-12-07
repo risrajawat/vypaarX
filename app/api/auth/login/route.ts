@@ -3,6 +3,7 @@ import prisma from "@/lib/db/prisma";
 import bcrypt from "bcryptjs";
 import { loginSchema } from "@/lib/validations";
 import { setSessionCookie } from "@/lib/auth/session";
+import { hasClientPortalAccess } from "@/lib/auth/roles";
 import { logActivity } from "@/lib/services/activity-logger";
 
 export async function POST(req: NextRequest) {
@@ -52,16 +53,13 @@ export async function POST(req: NextRequest) {
       customerStatus: user.business?.customerStatus,
     });
 
-    // Determine target redirect based on role and customer status
+    // Determine target redirect based on role, customer status, or DB demo workspace flag
     let nextUrl = "/business/dashboard";
     if (user.role === "ADMIN" || user.role === "TEAM_MEMBER") {
       nextUrl = "/admin/dashboard";
     } else if (!user.business) {
       nextUrl = "/business/onboarding";
-    } else if (
-      user.business.customerStatus === "ACTIVE_CLIENT" ||
-      user.business.customerStatus === "COMPLETED"
-    ) {
+    } else if (hasClientPortalAccess(user.business)) {
       nextUrl = "/client/dashboard";
     } else {
       nextUrl = "/business/dashboard";
@@ -88,6 +86,7 @@ export async function POST(req: NextRequest) {
               id: user.business.id,
               name: user.business.name,
               customerStatus: user.business.customerStatus,
+              isDemoWorkspace: user.business.isDemoWorkspace,
             }
           : null,
       },

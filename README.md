@@ -41,8 +41,14 @@ The seed database includes ready-to-test accounts across all roles:
 | **Team Member** | `team@demo.vyparx.local` | `password123` | `/admin/dashboard` | Growth specialist & delivery lead |
 | **Active Client** | `client@demo.vyparx.local` | `password123` | `/client/dashboard` | *Artisan Heritage Silks* (Converted Client with active project, deliverables & reports) |
 | **Prospect** | `business@demo.vyparx.local` | `password123` | `/business/dashboard` | *Sharma Handicrafts* (Audit Score 64/100, 6-stage roadmap, received proposal) |
+| **Demo Workspace (Prospect)** | `aura-demo@demo.vyparx.local` | `AuraDemo@2026` | `/client/dashboard` | *Aura Law Services* (`customerStatus = PROSPECT`, `isDemoWorkspace = true` — simulated client portal with illustrative data only) |
 
-*(Quick-fill buttons are also available directly on the login pages for one-click testing.)*
+*(Quick-fill buttons are also available directly on `/login` and `/admin/login` for one-click form population; you still submit the standard login form.)*
+
+### About the Aura Law Services Demo Workspace
+- **Relationship Status**: `PROSPECT` (`isDemoWorkspace = true`). Aura Law Services is **not** a confirmed paying client, and VyparX does not claim completed actual work for them.
+- **Purpose**: Allows evaluators and judges to explore the full VyparX Client Portal (`/client/dashboard`, `/client/projects`, `/client/tasks`, `/client/deliverables`, `/client/reports`) with realistic, clearly labelled **illustrative** project milestones, tasks, deliverables, growth roadmap stages, and a sample monthly report.
+- **Security & CRM Integrity**: Client portal access is granted strictly via the authenticated database record (`isDemoWorkspace = true`), never via URL parameters or client state. Aura remains a `PROSPECT` in Admin Leads Management and does not inflate active-client counts.
 
 ---
 
@@ -58,9 +64,14 @@ npm install
 # Push schema to local dev database (SQLite)
 npm run prisma:push
 
-# Seed development demo data
+# Seed development demo data (includes Admin, Team, Artisan Heritage Silks, Sharma Handicrafts, and Aura Demo Workspace)
 npm run db:seed
+
+# Optional: idempotently seed or refresh ONLY the Aura demo workspace without wiping existing records
+node prisma/seed.js --aura-only
 ```
+
+> **⚠️ Production Safety Warning:** `npm run db:seed` (`prisma/seed.js`) performs a full destructive wipe of existing tables before inserting development demo accounts. **Never run destructive development seed scripts against a production database.** `prisma/seed.js` automatically aborts when `NODE_ENV=production` unless `ALLOW_DESTRUCTIVE_SEED=true` is explicitly set (or `--aura-only` is passed).
 
 ### 3. Run Automated Workflow Test Suite
 ```bash
@@ -84,7 +95,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 - `/industries` — Industry specific challenges & playbooks
 - `/how-it-works` — 5-step client growth process
 - `/case-studies` — Transparently marked demo transformation journeys
-- `/about` — Mission & core values
+- `/about` — Mission, core values, and founding team (`Meet the Team Behind VyparX`)
 - `/contact` — Contact form & central contact phone/WhatsApp
 - `/get-started` — Decision gate: *"Yes, I'm a customer"* (`/login`) vs *"No, I'm new"* (`/signup`)
 
@@ -162,7 +173,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
    ```
 4. **Start Command**:
    ```bash
-   npm run dev
+   npm start
    ```
 
 ---

@@ -5,9 +5,12 @@ import { Building2, CheckCircle2, FolderKanban, ArrowRight, ExternalLink } from 
 import { formatDate } from "@/lib/utils";
 
 export default async function AdminClientsPage() {
+  await requireAdmin();
+
   const clients = await prisma.business.findMany({
     where: {
       customerStatus: { in: ["ACTIVE_CLIENT", "COMPLETED"] },
+      isDemoWorkspace: false,
     },
     include: {
       owner: true,

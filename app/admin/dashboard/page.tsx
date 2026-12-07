@@ -19,10 +19,13 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 export default async function AdminDashboardPage() {
   const { user, dbUser } = await requireAdmin();
 
-  // Calculate live database counts
+  // Calculate live database counts (exclude demo workspaces from real active-client counts)
   const totalLeads = await prisma.lead.count();
   const activeClients = await prisma.business.count({
-    where: { customerStatus: "ACTIVE_CLIENT" },
+    where: {
+      customerStatus: "ACTIVE_CLIENT",
+      isDemoWorkspace: false,
+    },
   });
   const pendingAudits = await prisma.audit.count({
     where: { status: "SUBMITTED" },
@@ -166,7 +169,14 @@ export default async function AdminDashboardPage() {
                 className="p-3.5 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-between gap-3 text-xs"
               >
                 <div>
-                  <div className="font-bold text-white">{lead.business.name}</div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-bold text-white">{lead.business.name}</span>
+                    {lead.business.isDemoWorkspace && (
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                        Demo Workspace ({lead.business.customerStatus})
+                      </span>
+                    )}
+                  </div>
                   <div className="text-slate-400 text-[11px]">
                     {lead.business.owner.name} • {lead.business.city}, {lead.business.category}
                   </div>

@@ -147,9 +147,11 @@ model Business {
   website              String?
   instagram            String?
   facebook             String?
+  linkedin             String?
   goals                String?         // Stored as JSON string
   discoveryMethods     String?         // Stored as JSON string
   customerStatus       CustomerStatus  @default(PROSPECT)
+  isDemoWorkspace      Boolean         @default(false)
   growthStage          GrowthStage     @default(LOCAL)
   digitalReadinessScore Int            @default(0)
   createdAt            DateTime        @default(now())
@@ -167,6 +169,7 @@ model Business {
 
   @@index([ownerId])
   @@index([customerStatus])
+  @@index([isDemoWorkspace])
   @@index([category])
 }
 

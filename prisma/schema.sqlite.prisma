@@ -46,9 +46,11 @@ model Business {
   website              String?
   instagram            String?
   facebook             String?
+  linkedin             String?
   goals                String?         // Stored as JSON string
   discoveryMethods     String?         // Stored as JSON string
   customerStatus       String          @default("PROSPECT") // PROSPECT, ONBOARDING, AUDIT_REQUESTED, AUDIT_REVIEWED, PROPOSAL_SENT, ACTIVE_CLIENT, COMPLETED, INACTIVE
+  isDemoWorkspace      Boolean         @default(false)
   growthStage          String          @default("LOCAL")    // LOCAL, DIGITAL_FOUNDATION, ONLINE_DISCOVERY, CUSTOMER_TRUST, NATIONAL_REACH, GLOBAL_REACH
   digitalReadinessScore Int            @default(0)
   createdAt            DateTime        @default(now())
@@ -66,6 +68,7 @@ model Business {
 
   @@index([ownerId])
   @@index([customerStatus])
+  @@index([isDemoWorkspace])
   @@index([category])
 }
 

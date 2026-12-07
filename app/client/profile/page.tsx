@@ -3,11 +3,13 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Label } from "@/components/ui/form-elements";
-import { Building2, CheckCircle2, AlertCircle, ShieldCheck } from "lucide-react";
+import { Building2, CheckCircle2, AlertCircle, ExternalLink } from "lucide-react";
 
 export default function ClientProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [isDemoWorkspace, setIsDemoWorkspace] = useState(false);
+  const [customerStatus, setCustomerStatus] = useState("");
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const [formData, setFormData] = useState({
@@ -19,6 +21,7 @@ export default function ClientProfilePage() {
     website: "",
     instagram: "",
     facebook: "",
+    linkedin: "",
     description: "",
   });
 
@@ -28,6 +31,8 @@ export default function ClientProfilePage() {
       .then((data) => {
         if (data.success && data.business) {
           const b = data.business;
+          setIsDemoWorkspace(Boolean(b.isDemoWorkspace));
+          setCustomerStatus(b.customerStatus || "");
           setFormData({
             name: b.name || "",
             category: b.category || "",
@@ -37,6 +42,7 @@ export default function ClientProfilePage() {
             website: b.website || "",
             instagram: b.instagram || "",
             facebook: b.facebook || "",
+            linkedin: b.linkedin || "",
             description: b.description || "",
           });
         }
@@ -77,13 +83,23 @@ export default function ClientProfilePage() {
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-12">
       <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-2">
-        <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1 text-xs font-semibold text-blue-700">
+        <div
+          className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-semibold ${
+            isDemoWorkspace
+              ? "border-amber-200 bg-amber-50 text-amber-800"
+              : "border-blue-200 bg-blue-50 text-blue-700"
+          }`}
+        >
           <Building2 className="w-3.5 h-3.5" />
-          BUSINESS & DOMAIN SETTINGS
+          {isDemoWorkspace
+            ? `DEMO CLIENT WORKSPACE (${customerStatus || "PROSPECT"})`
+            : "BUSINESS & DOMAIN SETTINGS"}
         </div>
         <h1 className="text-2xl font-bold text-slate-900">My Business Profile</h1>
         <p className="text-xs text-slate-500">
-          Manage your official business information, social profiles, and public catalog metadata.
+          {isDemoWorkspace
+            ? "Approved business identity and neutral placeholder settings for this demo workspace."
+            : "Manage your official business information, social profiles, and public catalog metadata."}
         </p>
       </div>
 
@@ -126,7 +142,7 @@ export default function ClientProfilePage() {
               <Label htmlFor="phone">Phone / WhatsApp Line</Label>
               <Input
                 id="phone"
-                required
+                placeholder="Not provided"
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
               />
@@ -173,6 +189,28 @@ export default function ClientProfilePage() {
                 onChange={(e) => setFormData({ ...formData, instagram: e.target.value })}
               />
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="linkedin">Professional Profile (LinkedIn)</Label>
+              {formData.linkedin && (
+                <a
+                  href={formData.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1"
+                >
+                  Open Profile <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+            </div>
+            <Input
+              id="linkedin"
+              placeholder="https://www.linkedin.com/in/..."
+              value={formData.linkedin}
+              onChange={(e) => setFormData({ ...formData, linkedin: e.target.value })}
+            />
           </div>
 
           <div className="space-y-1.5">

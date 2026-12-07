@@ -1,5 +1,15 @@
+import fs from "fs";
+import path from "path";
 import Link from "next/link";
-import { ArrowRight, Target, Shield, HeartHandshake, Compass } from "lucide-react";
+import { ArrowRight, Target, Shield, HeartHandshake, Compass, Users } from "lucide-react";
+import { TEAM_MEMBERS } from "@/lib/data/team";
+import { TeamCard } from "@/components/marketing/team-card";
+
+function hasTeamPhoto(imagePath: string): boolean {
+  const relativePath = imagePath.replace(/^\/+/, "");
+  const fullPath = path.join(process.cwd(), "public", relativePath);
+  return fs.existsSync(fullPath);
+}
 
 export default function AboutPage() {
   return (
@@ -51,10 +61,40 @@ export default function AboutPage() {
         </div>
       </div>
 
+      {/* Meet the Team Behind VyparX */}
+      <section className="space-y-10 pt-4">
+        <div className="text-center max-w-2xl mx-auto space-y-3">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-blue-700">
+            <Users className="w-3.5 h-3.5" />
+            Leadership
+          </div>
+          <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+            Meet the Team Behind VyparX
+          </h2>
+          <p className="text-sm sm:text-base text-slate-600">
+            The founding leadership team building a transparent digital growth operating system for local and emerging businesses.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap justify-center gap-6">
+          {TEAM_MEMBERS.map((member) => (
+            <div
+              key={member.id}
+              className="w-full sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)] flex"
+            >
+              <TeamCard
+                member={member}
+                photoAvailable={hasTeamPhoto(member.imagePath)}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+
       <div className="rounded-2xl border border-slate-200 bg-white p-8 sm:p-12 text-center space-y-4">
         <h3 className="text-2xl font-bold text-slate-900">Ready to start your growth journey?</h3>
         <p className="text-slate-600 text-sm max-w-xl mx-auto">
-          Join hundreds of local businesses discovering their full market potential online.
+          Create your business profile, complete a Digital Readiness Audit, and get a structured growth roadmap tailored to your goals.
         </p>
         <div className="pt-2">
           <Link

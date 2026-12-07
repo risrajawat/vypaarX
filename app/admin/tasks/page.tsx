@@ -100,7 +100,14 @@ export default function AdminTasksPage() {
 
                   <td className="p-4">
                     <div className="font-semibold text-white">{t.project?.name}</div>
-                    <div className="text-[11px] text-slate-400">{t.project?.business?.name}</div>
+                    <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                      <span>{t.project?.business?.name}</span>
+                      {t.project?.business?.isDemoWorkspace && (
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">
+                          Demo
+                        </span>
+                      )}
+                    </div>
                   </td>
 
                   <td className="p-4 text-slate-300">{t.assignedTo?.name || "Unassigned"}</td>

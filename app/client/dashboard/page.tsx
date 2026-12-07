@@ -14,19 +14,30 @@ import {
   PhoneCall,
   CheckCircle2,
   Clock,
+  ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default async function ClientDashboardPage() {
   const { user, dbUser, business } = await requireClient();
+  const isDemo = Boolean(business.isDemoWorkspace);
 
-  // Fetch active project
+  // Fetch active project (filter to client-visible tasks only)
   const activeProject = await prisma.project.findFirst({
     where: { businessId: business.id },
     include: {
-      tasks: true,
+      tasks: { where: { isClientVisible: true } },
       deliverables: { include: { approvals: true } },
       milestones: { orderBy: { order: "asc" } },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  // Fetch growth roadmap stages from database
+  const roadmap = await prisma.roadmap.findFirst({
+    where: { businessId: business.id },
+    include: {
+      stages: { orderBy: { order: "asc" } },
     },
     orderBy: { createdAt: "desc" },
   });
@@ -46,29 +57,81 @@ export default async function ClientDashboardPage() {
   const nextPendingDeliverable = pendingApprovals[0];
   const phone = process.env.NEXT_PUBLIC_SUPPORT_PHONE || "+91 98765 43210";
 
+  const growthJourneyStages =
+    roadmap?.stages && roadmap.stages.length > 0
+      ? roadmap.stages.map((st) => ({
+          name: st.title,
+          status:
+            st.status === "COMPLETED"
+              ? "COMPLETED"
+              : st.status === "IN_PROGRESS"
+              ? "CURRENT"
+              : st.status === "AVAILABLE"
+              ? "AVAILABLE"
+              : "UPCOMING",
+        }))
+      : [
+          { name: "Digital Foundation", status: "COMPLETED" },
+          { name: "Website & Brand Assets", status: "COMPLETED" },
+          { name: "Search Visibility & Maps", status: "CURRENT" },
+          { name: "Customer Growth Funnel", status: "UPCOMING" },
+          { name: "National Expansion", status: "UPCOMING" },
+          { name: "Global Reach & Scale", status: "UPCOMING" },
+        ];
+
   return (
     <div className="space-y-8 pb-12">
       {/* Top Banner */}
       <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-3 py-0.5 text-xs font-bold text-blue-700 mb-2">
+          <div
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-bold mb-2 ${
+              isDemo
+                ? "bg-amber-50 border-amber-200 text-amber-800"
+                : "bg-blue-50 border-blue-200 text-blue-700"
+            }`}
+          >
             <Sparkles className="w-3.5 h-3.5" />
-            ACTIVE CLIENT PORTAL
+            {isDemo ? "DEMO CLIENT WORKSPACE" : "ACTIVE CLIENT PORTAL"}
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
             {business.name}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Owner: <span className="font-semibold text-slate-700">{dbUser.name}</span> • Location:{" "}
+            {isDemo ? "Category:" : "Owner:"}{" "}
+            <span className="font-semibold text-slate-700">
+              {isDemo ? business.category : dbUser.name}
+            </span>{" "}
+            • Location:{" "}
             <span className="font-medium text-slate-700">{business.city}, {business.state}</span>
           </p>
+          {business.linkedin && (
+            <div className="mt-2">
+              <a
+                href={business.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline"
+              >
+                Professional Profile (LinkedIn)
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            Stage: {business.growthStage.replace("_", " ")}
-          </span>
+          {isDemo ? (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+              <span className="h-2 w-2 rounded-full bg-amber-500" />
+              Status: {business.customerStatus} (Illustrative Demo)
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              Stage: {business.growthStage.replace("_", " ")}
+            </span>
+          )}
         </div>
       </div>
 
@@ -76,7 +139,7 @@ export default async function ClientDashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Project Progress</span>
+            <span>{isDemo ? "Illustrative Progress" : "Project Progress"}</span>
             <FolderKanban className="w-4 h-4 text-blue-600" />
           </div>
           <div className="text-3xl font-extrabold text-slate-900">{projectProgress}%</div>
@@ -87,22 +150,26 @@ export default async function ClientDashboardPage() {
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Pending Approvals</span>
+            <span>{isDemo ? "Demo Approvals" : "Pending Approvals"}</span>
             <PackageCheck className="w-4 h-4 text-amber-600" />
           </div>
           <div className="text-3xl font-extrabold text-amber-600">{pendingApprovals.length}</div>
-          <p className="text-[11px] text-slate-400">Deliverables awaiting your review</p>
+          <p className="text-[11px] text-slate-400">
+            {isDemo ? "Illustrative deliverables awaiting review" : "Deliverables awaiting your review"}
+          </p>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Tasks Progress</span>
+            <span>{isDemo ? "Demo Tasks Progress" : "Tasks Progress"}</span>
             <CheckSquare className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-3xl font-extrabold text-slate-900">
             {completedTasks} <span className="text-base text-slate-400 font-normal">/ {totalTasks}</span>
           </div>
-          <p className="text-[11px] text-slate-400">{totalTasks - completedTasks} remaining in phase</p>
+          <p className="text-[11px] text-slate-400">
+            {totalTasks - completedTasks} remaining {isDemo ? "(illustrative)" : "in phase"}
+          </p>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
@@ -113,7 +180,9 @@ export default async function ClientDashboardPage() {
           <div className="text-3xl font-extrabold text-slate-900">
             {business.digitalReadinessScore} <span className="text-base text-slate-400 font-normal">/ 100</span>
           </div>
-          <p className="text-[11px] text-slate-400">Benchmark score</p>
+          <p className="text-[11px] text-slate-400">
+            {isDemo ? "Illustrative benchmark score" : "Benchmark score"}
+          </p>
         </div>
       </div>
 
@@ -146,12 +215,23 @@ export default async function ClientDashboardPage() {
         <div className="lg:col-span-7 bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div>
-              <h3 className="font-bold text-slate-900 text-base">
-                {activeProject?.name || "Active Growth Project"}
-              </h3>
-              <p className="text-xs text-slate-500">Phased delivery & milestone progress</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-bold text-slate-900 text-base">
+                  {activeProject?.name || "Active Growth Project"}
+                </h3>
+                {isDemo && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 uppercase">
+                    Illustrative Project
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-500">
+                {isDemo
+                  ? "Simulated phased delivery & milestone progress"
+                  : "Phased delivery & milestone progress"}
+              </p>
             </div>
-            <Link href="/client/projects" className="text-xs font-semibold text-blue-600 hover:underline">
+            <Link href="/client/projects" className="text-xs font-semibold text-blue-600 hover:underline shrink-0">
               View full project →
             </Link>
           </div>
@@ -200,19 +280,21 @@ export default async function ClientDashboardPage() {
         {/* Right: Growth Journey Stages */}
         <div className="lg:col-span-5 bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
           <div className="pb-3 border-b border-slate-100">
-            <h3 className="font-bold text-slate-900 text-base">Growth Journey</h3>
-            <p className="text-xs text-slate-500">Long-term roadmap trajectory</p>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-bold text-slate-900 text-base">Growth Journey</h3>
+              {isDemo && (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 uppercase">
+                  Illustrative Roadmap
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-500">
+              {isDemo ? "Simulated long-term roadmap trajectory" : "Long-term roadmap trajectory"}
+            </p>
           </div>
 
           <div className="space-y-3">
-            {[
-              { name: "Digital Foundation", status: "COMPLETED" },
-              { name: "Website & Brand Assets", status: "COMPLETED" },
-              { name: "Search Visibility & Maps", status: "CURRENT" },
-              { name: "Customer Growth Funnel", status: "UPCOMING" },
-              { name: "National Expansion", status: "UPCOMING" },
-              { name: "Global Reach & Scale", status: "UPCOMING" },
-            ].map((st, i) => (
+            {growthJourneyStages.map((st) => (
               <div
                 key={st.name}
                 className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs"

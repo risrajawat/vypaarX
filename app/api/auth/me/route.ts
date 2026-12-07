@@ -30,8 +30,10 @@ export async function GET(req: NextRequest) {
             id: dbUser.business.id,
             name: dbUser.business.name,
             customerStatus: dbUser.business.customerStatus,
+            isDemoWorkspace: dbUser.business.isDemoWorkspace,
             growthStage: dbUser.business.growthStage,
             digitalReadinessScore: dbUser.business.digitalReadinessScore,
+            linkedin: dbUser.business.linkedin,
           }
         : null,
     },

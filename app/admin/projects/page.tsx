@@ -151,11 +151,16 @@ export default function AdminProjectsPage() {
           <div key={proj.id} className="bg-slate-800/90 rounded-2xl border border-slate-700 p-6 shadow-sm space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-700">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase bg-indigo-500/20 text-indigo-300">
                     {proj.status.replace("_", " ")}
                   </span>
                   <span className="text-xs text-slate-400 font-semibold">Client: {proj.business?.name}</span>
+                  {proj.business?.isDemoWorkspace && (
+                    <span className="text-[9px] font-bold px-2 py-0.5 rounded-full uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                      Demo Workspace ({proj.business.customerStatus})
+                    </span>
+                  )}
                 </div>
                 <h3 className="text-xl font-bold text-white mt-1">{proj.name}</h3>
                 <p className="text-xs text-slate-400 mt-0.5">{proj.description}</p>

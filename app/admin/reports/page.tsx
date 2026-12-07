@@ -116,7 +116,14 @@ export default function AdminReportsPage() {
                   {r.period}
                 </span>
                 <h3 className="text-lg font-bold text-white mt-1">{r.title}</h3>
-                <div className="text-xs text-slate-400">Business: {r.business?.name}</div>
+                <div className="text-xs text-slate-400 flex items-center gap-2">
+                  <span>Business: {r.business?.name}</span>
+                  {r.business?.isDemoWorkspace && (
+                    <span className="text-[9px] font-bold px-2 py-0.5 rounded-full uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                      Demo Sample
+                    </span>
+                  )}
+                </div>
               </div>
               <div className="text-xs text-slate-500">{formatDate(r.createdAt)}</div>
             </div>

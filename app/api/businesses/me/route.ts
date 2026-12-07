@@ -61,6 +61,7 @@ export async function PATCH(req: NextRequest) {
         website: body.website !== undefined ? body.website : undefined,
         instagram: body.instagram !== undefined ? body.instagram : undefined,
         facebook: body.facebook !== undefined ? body.facebook : undefined,
+        linkedin: body.linkedin !== undefined ? body.linkedin : undefined,
       },
     });
 

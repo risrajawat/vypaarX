@@ -18,6 +18,7 @@ import {
 
 export default function ClientDeliverablesPage() {
   const [deliverables, setDeliverables] = useState<any[]>([]);
+  const [isDemoWorkspace, setIsDemoWorkspace] = useState(false);
   const [loading, setLoading] = useState(true);
   const [activeModal, setActiveModal] = useState<{
     type: "approve" | "revision";
@@ -36,6 +37,7 @@ export default function ClientDeliverablesPage() {
       .then((data) => {
         if (data.success) {
           setDeliverables(data.deliverables || []);
+          setIsDemoWorkspace(Boolean(data.business?.isDemoWorkspace));
         }
         setLoading(false);
       })
@@ -119,15 +121,25 @@ export default function ClientDeliverablesPage() {
     <div className="max-w-5xl mx-auto space-y-8 pb-12">
       {/* Header */}
       <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-2">
-        <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1 text-xs font-semibold text-blue-700">
+        <div
+          className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-semibold ${
+            isDemoWorkspace
+              ? "border-amber-200 bg-amber-50 text-amber-800"
+              : "border-blue-200 bg-blue-50 text-blue-700"
+          }`}
+        >
           <PackageCheck className="w-3.5 h-3.5" />
-          DELIVERABLES & APPROVAL WORKFLOW
+          {isDemoWorkspace
+            ? "DEMO CLIENT WORKSPACE • DEMO DELIVERABLES"
+            : "DELIVERABLES & APPROVAL WORKFLOW"}
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-          Project Deliverables
+          {isDemoWorkspace ? "Illustrative Deliverables" : "Project Deliverables"}
         </h1>
         <p className="text-xs sm:text-sm text-slate-500">
-          Review design files, website mockups, and brand assets. Approve deliverables to proceed or request revisions with direct feedback.
+          {isDemoWorkspace
+            ? "Explore simulated website, branding, and SEO deliverables with interactive approval and revision requests."
+            : "Review design files, website mockups, and brand assets. Approve deliverables to proceed or request revisions with direct feedback."}
         </p>
       </div>
 
@@ -171,21 +183,28 @@ export default function ClientDeliverablesPage() {
                 }`}
               >
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
-                        isApproved
-                          ? "bg-emerald-100 text-emerald-800"
-                          : isPending
-                          ? "bg-amber-100 text-amber-800 animate-pulse"
-                          : isRevision
-                          ? "bg-purple-100 text-purple-800"
-                          : "bg-slate-100 text-slate-700"
-                      }`}
-                    >
-                      {d.status.replace("_", " ")}
-                    </span>
-                    <span className="text-[11px] text-slate-400">{formatDate(d.createdAt)}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
+                          isApproved
+                            ? "bg-emerald-100 text-emerald-800"
+                            : isPending
+                            ? "bg-amber-100 text-amber-800 animate-pulse"
+                            : isRevision
+                            ? "bg-purple-100 text-purple-800"
+                            : "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        {d.status.replace("_", " ")}
+                      </span>
+                      {isDemoWorkspace && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-amber-50 text-amber-800 border border-amber-200">
+                          Demo Deliverable
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-slate-400 shrink-0">{formatDate(d.createdAt)}</span>
                   </div>
 
                   {d.previewUrl && (

@@ -5,6 +5,7 @@ import { formatDate } from "@/lib/utils";
 
 export default async function ClientTasksPage() {
   const { business } = await requireClient();
+  const isDemo = Boolean(business.isDemoWorkspace);
 
   // Find all client visible tasks
   const tasks = await prisma.task.findMany({
@@ -19,15 +20,23 @@ export default async function ClientTasksPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12">
       <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-2">
-        <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1 text-xs font-semibold text-blue-700">
+        <div
+          className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-semibold ${
+            isDemo
+              ? "border-amber-200 bg-amber-50 text-amber-800"
+              : "border-blue-200 bg-blue-50 text-blue-700"
+          }`}
+        >
           <CheckSquare className="w-3.5 h-3.5" />
-          PROJECT TASKS & EXECUTION
+          {isDemo ? "DEMO CLIENT WORKSPACE • ILLUSTRATIVE TASKS" : "PROJECT TASKS & EXECUTION"}
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-          Delivery Tasks
+          {isDemo ? "Illustrative Delivery Tasks" : "Delivery Tasks"}
         </h1>
         <p className="text-xs sm:text-sm text-slate-500">
-          Transparent view of all active work items being executed by the VyparX team.
+          {isDemo
+            ? "Simulated client-visible work items demonstrating transparent task tracking. Internal operational tasks remain hidden."
+            : "Transparent view of all active work items being executed by the VyparX team."}
         </p>
       </div>
 

@@ -28,6 +28,17 @@ export async function requireAdmin(): Promise<{ user: SessionUser; dbUser: any }
   return { user, dbUser };
 }
 
+export function hasClientPortalAccess(
+  business: { customerStatus: string; isDemoWorkspace?: boolean } | null | undefined
+): boolean {
+  if (!business) return false;
+  return (
+    business.customerStatus === "ACTIVE_CLIENT" ||
+    business.customerStatus === "COMPLETED" ||
+    business.isDemoWorkspace === true
+  );
+}
+
 export async function requireClient(): Promise<{ user: SessionUser; dbUser: any; business: any }> {
   const { user, dbUser } = await requireAuth();
   
@@ -40,11 +51,8 @@ export async function requireClient(): Promise<{ user: SessionUser; dbUser: any;
     redirect("/business/onboarding");
   }
 
-  // If the customer is still a prospect, redirect to business growth hub
-  if (
-    dbUser.business.customerStatus !== "ACTIVE_CLIENT" &&
-    dbUser.business.customerStatus !== "COMPLETED"
-  ) {
+  // Only active/completed clients or explicitly flagged DB demo workspaces can access client portal
+  if (!hasClientPortalAccess(dbUser.business)) {
     redirect("/business/dashboard");
   }
 
@@ -62,11 +70,8 @@ export async function requireProspect(): Promise<{ user: SessionUser; dbUser: an
     redirect("/business/onboarding");
   }
 
-  // If already an active client, take them to the client portal
-  if (
-    dbUser.business.customerStatus === "ACTIVE_CLIENT" ||
-    dbUser.business.customerStatus === "COMPLETED"
-  ) {
+  // Active/completed clients and flagged demo workspaces go to the client portal
+  if (hasClientPortalAccess(dbUser.business)) {
     redirect("/client/dashboard");
   }
 

@@ -42,7 +42,15 @@ export async function GET(req: NextRequest) {
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json({ success: true, deliverables });
+    return NextResponse.json({
+      success: true,
+      deliverables,
+      business: {
+        id: business.id,
+        name: business.name,
+        isDemoWorkspace: business.isDemoWorkspace,
+      },
+    });
   } catch (error) {
     console.error("Get deliverables error:", error);
     return NextResponse.json({ error: "Failed to fetch deliverables" }, { status: 500 });

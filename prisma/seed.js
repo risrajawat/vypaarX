@@ -3,13 +3,458 @@ const bcrypt = require('bcryptjs');
 
 const prisma = new PrismaClient();
 
+const AURA_DEMO_EMAIL = 'aura-demo@demo.vyparx.local';
+const AURA_DEMO_PASSWORD = process.env.AURA_DEMO_PASSWORD || 'AuraDemo@2026';
+
+/**
+ * Idempotently seeds or refreshes ONLY the Aura Law Services illustrative demo workspace.
+ * Does not touch other businesses or real client accounts.
+ */
+async function seedAuraDemoWorkspace(adminUser, teamUser) {
+  const auraPasswordHash = await bcrypt.hash(AURA_DEMO_PASSWORD, 10);
+
+  // Remove any prior Aura demo user/business cleanly so repeated runs never create duplicates
+  const existingAuraUser = await prisma.user.findUnique({
+    where: { email: AURA_DEMO_EMAIL },
+    include: { business: true },
+  });
+
+  if (existingAuraUser) {
+    await prisma.activityLog.deleteMany({
+      where: {
+        OR: [
+          { userId: existingAuraUser.id },
+          ...(existingAuraUser.business ? [{ businessId: existingAuraUser.business.id }] : []),
+        ],
+      },
+    });
+    await prisma.user.delete({ where: { id: existingAuraUser.id } });
+  }
+
+  const auraUser = await prisma.user.create({
+    data: {
+      email: AURA_DEMO_EMAIL,
+      passwordHash: auraPasswordHash,
+      name: 'Aura Law Services — Demo Workspace',
+      phone: null,
+      role: 'CLIENT',
+    },
+  });
+
+  const auraBusiness = await prisma.business.create({
+    data: {
+      ownerId: auraUser.id,
+      name: 'Aura Law Services',
+      category: 'Legal Services',
+      description:
+        'Illustrative demo workspace for Aura Law Services (Legal Services). Demonstrates VyparX digital presence, online discovery, and client workspace workflows for a prospective legal practice.',
+      city: 'Not specified',
+      state: 'India',
+      country: 'India',
+      phone: null,
+      email: null,
+      website: null,
+      instagram: null,
+      facebook: null,
+      linkedin: 'https://www.linkedin.com/in/adv-sidhant-malik-0117051a7/',
+      goals: JSON.stringify([
+        'Establish credible digital presence for legal practice',
+        'Improve search visibility and online discovery',
+        'Structure client consultation inquiry workflows',
+        'Publish clear, compliant practice information',
+      ]),
+      discoveryMethods: JSON.stringify([
+        'Professional referrals',
+        'LinkedIn professional network',
+      ]),
+      customerStatus: 'PROSPECT',
+      isDemoWorkspace: true,
+      growthStage: 'DIGITAL_FOUNDATION',
+      digitalReadinessScore: 58,
+    },
+  });
+
+  // Prospect Lead entry so Aura remains visible as a PROSPECT in Admin CRM
+  await prisma.lead.create({
+    data: {
+      businessId: auraBusiness.id,
+      ownerId: auraUser.id,
+      status: 'CONTACTED',
+      source: 'DEMO_WORKSPACE',
+      score: 58,
+      notes:
+        'PROSPECT — Illustrative Demo Workspace created with permission for demonstration. Not a confirmed paying client; no actual work delivered.',
+    },
+  });
+
+  // Growth Roadmap + 6 Stages
+  const auraRoadmap = await prisma.roadmap.create({
+    data: {
+      businessId: auraBusiness.id,
+      title: 'Aura Law Services — Illustrative Growth Roadmap (Demo)',
+      description:
+        'Simulated 6-stage growth roadmap illustrating potential digital presence and online discovery phases. Demo content only.',
+    },
+  });
+
+  const auraStages = [
+    {
+      title: 'Stage 1: Business Discovery & Positioning',
+      description:
+        'Illustrative: Clarify practice areas, informational positioning, and digital consultation goals.',
+      order: 1,
+      status: 'COMPLETED',
+      priority: 'HIGH',
+      recommendedServices: JSON.stringify(['Practice Discovery Workshop', 'Digital Readiness Review']),
+      estimatedWeeks: 1,
+    },
+    {
+      title: 'Stage 2: Digital Identity & Branding',
+      description:
+        'Illustrative: Establish a dignified visual system, typography, and brand consistency.',
+      order: 2,
+      status: 'COMPLETED',
+      priority: 'HIGH',
+      recommendedServices: JSON.stringify(['Visual Identity System', 'Brand Guidelines']),
+      estimatedWeeks: 2,
+    },
+    {
+      title: 'Stage 3: Website Strategy & Architecture',
+      description:
+        'Illustrative: Structure practice-area overview pages, professional profile links, and inquiry flows.',
+      order: 3,
+      status: 'IN_PROGRESS',
+      priority: 'HIGH',
+      recommendedServices: JSON.stringify(['Website Information Architecture', 'UX Wireframes']),
+      estimatedWeeks: 2,
+    },
+    {
+      title: 'Stage 4: Website Development & Launch',
+      description:
+        'Illustrative: Build a fast, accessible, responsive website with clear consultation intake.',
+      order: 4,
+      status: 'AVAILABLE',
+      priority: 'HIGH',
+      recommendedServices: JSON.stringify(['Responsive Website Build', 'Accessibility QA']),
+      estimatedWeeks: 3,
+    },
+    {
+      title: 'Stage 5: Search Visibility & SEO',
+      description:
+        'Illustrative: Align informational pages with search intent, structured metadata, and local discovery.',
+      order: 5,
+      status: 'LOCKED',
+      priority: 'MEDIUM',
+      recommendedServices: JSON.stringify(['Search Visibility & SEO', 'Schema Markup']),
+      estimatedWeeks: 4,
+    },
+    {
+      title: 'Stage 6: Launch Readiness & Ongoing Growth',
+      description:
+        'Illustrative: Pre-launch verification, reporting cadence, and sustainable digital insights.',
+      order: 6,
+      status: 'LOCKED',
+      priority: 'LOW',
+      recommendedServices: JSON.stringify(['Launch QA Checklist', 'Monthly Readiness Reporting']),
+      estimatedWeeks: 4,
+    },
+  ];
+
+  for (const stage of auraStages) {
+    await prisma.roadmapStage.create({
+      data: {
+        roadmapId: auraRoadmap.id,
+        ...stage,
+      },
+    });
+  }
+
+  // Simulated Digital Growth Project
+  const auraProject = await prisma.project.create({
+    data: {
+      businessId: auraBusiness.id,
+      name: 'Digital Presence & Online Discovery — Demo Project',
+      description:
+        'Illustrative demo project showing how VyparX structures branding, website strategy, and search visibility milestones. Simulated data — does not represent completed work for Aura Law Services.',
+      status: 'IN_PROGRESS',
+      progress: 40,
+      startDate: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
+      dueDate: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000),
+    },
+  });
+
+  // 6 Project Milestones
+  const auraMilestones = [
+    {
+      title: 'Business Discovery',
+      description: 'Illustrative: Practice focus mapping, audience clarity, and digital discovery baseline.',
+      order: 1,
+      status: 'COMPLETED',
+    },
+    {
+      title: 'Digital Identity & Branding',
+      description: 'Illustrative: Editorial typography, neutral color system, and visual identity guidelines.',
+      order: 2,
+      status: 'COMPLETED',
+    },
+    {
+      title: 'Website Strategy',
+      description: 'Illustrative: Page structure, practice overview UX, and structured consultation inquiry flow.',
+      order: 3,
+      status: 'IN_PROGRESS',
+    },
+    {
+      title: 'Website Development',
+      description: 'Illustrative: Responsive frontend implementation, speed optimization, and mobile usability.',
+      order: 4,
+      status: 'AVAILABLE',
+    },
+    {
+      title: 'Search Visibility & SEO',
+      description: 'Illustrative: Practice-area search alignment, technical metadata, and local discovery setup.',
+      order: 5,
+      status: 'LOCKED',
+    },
+    {
+      title: 'Launch Readiness',
+      description: 'Illustrative: Cross-device QA, compliance review, and production launch checklist.',
+      order: 6,
+      status: 'LOCKED',
+    },
+  ];
+
+  for (const milestone of auraMilestones) {
+    await prisma.milestone.create({
+      data: {
+        projectId: auraProject.id,
+        ...milestone,
+      },
+    });
+  }
+
+  // Client-visible tasks AND internal non-visible tasks
+  await prisma.task.createMany({
+    data: [
+      {
+        projectId: auraProject.id,
+        title: '[Demo] Practice positioning & service taxonomy outline',
+        description: 'Illustrative task: Draft informational structure for core legal service areas.',
+        assignedToId: teamUser ? teamUser.id : null,
+        status: 'COMPLETED',
+        priority: 'HIGH',
+        isClientVisible: true,
+      },
+      {
+        projectId: auraProject.id,
+        title: '[Demo] Visual identity & typography palette concept',
+        description: 'Illustrative task: Prepared understated navy, slate, and gold typographic system.',
+        assignedToId: teamUser ? teamUser.id : null,
+        status: 'COMPLETED',
+        priority: 'HIGH',
+        isClientVisible: true,
+      },
+      {
+        projectId: auraProject.id,
+        title: '[Demo] Website sitemap & consultation intake wireframe',
+        description: 'Illustrative task: Designing clear navigation and structured inquiry steps.',
+        assignedToId: teamUser ? teamUser.id : null,
+        status: 'IN_PROGRESS',
+        priority: 'HIGH',
+        isClientVisible: true,
+      },
+      {
+        projectId: auraProject.id,
+        title: '[Demo] Practice-area search visibility & SEO checklist',
+        description: 'Illustrative task: Identifying informational search queries and page metadata guidelines.',
+        assignedToId: adminUser ? adminUser.id : null,
+        status: 'IN_REVIEW',
+        priority: 'MEDIUM',
+        isClientVisible: true,
+      },
+      {
+        projectId: auraProject.id,
+        title: '[Demo] Informational disclaimer & accessibility review',
+        description: 'Illustrative task: Ensuring clean readability and mobile accessibility across pages.',
+        assignedToId: teamUser ? teamUser.id : null,
+        status: 'TODO',
+        priority: 'MEDIUM',
+        isClientVisible: true,
+      },
+      {
+        projectId: auraProject.id,
+        title: '[Internal Demo] Configure staging environment & security headers',
+        description: 'Internal operations demo task — hidden from the client portal.',
+        assignedToId: adminUser ? adminUser.id : null,
+        status: 'IN_PROGRESS',
+        priority: 'MEDIUM',
+        isClientVisible: false,
+      },
+      {
+        projectId: auraProject.id,
+        title: '[Internal Demo] Prepare technical SEO schema template',
+        description: 'Internal engineering demo task — hidden from the client portal.',
+        assignedToId: adminUser ? adminUser.id : null,
+        status: 'TODO',
+        priority: 'LOW',
+        isClientVisible: false,
+      },
+    ],
+  });
+
+  // Deliverables: Website design, branding, SEO — both APPROVED and PENDING_APPROVAL
+  const auraApprovedDeliverable = await prisma.deliverable.create({
+    data: {
+      projectId: auraProject.id,
+      name: '[Demo Deliverable] Brand Identity & Visual Guidelines Concept',
+      description:
+        'Illustrative branding deliverable demonstrating typography pairing, calm legal color palette, and digital stationery layout. Simulated demo asset.',
+      fileUrl: null,
+      previewUrl: null,
+      deliverableType: 'BRAND_ASSET',
+      status: 'APPROVED',
+      uploadedBy: 'VyparX Creative Team (Demo)',
+    },
+  });
+
+  await prisma.approval.create({
+    data: {
+      deliverableId: auraApprovedDeliverable.id,
+      userId: auraUser.id,
+      action: 'APPROVED',
+      comment: '[Illustrative Demo Approval] Sample approved state for demonstration purposes.',
+    },
+  });
+
+  await prisma.deliverable.create({
+    data: {
+      projectId: auraProject.id,
+      name: '[Demo Deliverable] Practice Website Wireframe & UX Structure',
+      description:
+        'Illustrative website design deliverable outlining homepage hierarchy, practice overview sections, and structured consultation request flow. Simulated demo asset.',
+      fileUrl: null,
+      previewUrl: null,
+      deliverableType: 'WEBSITE_DESIGN',
+      status: 'PENDING_APPROVAL',
+      uploadedBy: 'VyparX Design Team (Demo)',
+    },
+  });
+
+  await prisma.deliverable.create({
+    data: {
+      projectId: auraProject.id,
+      name: '[Demo Deliverable] Search Visibility & Local SEO Strategy Brief',
+      description:
+        'Illustrative SEO deliverable covering informational search intent structure, clean metadata templates, and discovery readiness checks. Simulated demo asset.',
+      fileUrl: null,
+      previewUrl: null,
+      deliverableType: 'SEO_REPORT',
+      status: 'PENDING_APPROVAL',
+      uploadedBy: 'VyparX Growth Team (Demo)',
+    },
+  });
+
+  // Sample Monthly Report
+  await prisma.report.create({
+    data: {
+      businessId: auraBusiness.id,
+      title: 'Sample Monthly Digital Readiness & Growth Report (Illustrative)',
+      period: 'Sample Period — Month 1 (Demo)',
+      summary:
+        'Illustrative sample report showing how VyparX presents monthly readiness progress, milestone tracking, and next-step priorities. All figures and observations are simulated demo content and do not represent completed work for Aura Law Services.',
+      metrics: JSON.stringify({
+        workspaceMode: 'Illustrative Demo',
+        digitalReadinessScore: 58,
+        milestonesCompleted: '2 of 6 (Demo)',
+        deliverablesAwaitingReview: 2,
+        visibleTasksCompleted: '2 of 5 (Demo)',
+        currentFocus: 'Website Strategy (Demo)',
+      }),
+      recommendations: JSON.stringify([
+        '[Sample] Review the Website Wireframe & UX Structure demo deliverable',
+        '[Sample] Review the Search Visibility & Local SEO Strategy Brief demo deliverable',
+        '[Sample] Align on informational practice-area summaries and consultation intake fields',
+      ]),
+    },
+  });
+
+  // Notifications
+  await prisma.notification.createMany({
+    data: [
+      {
+        userId: auraUser.id,
+        title: '[Demo] Welcome to the Aura Law Services Demo Workspace',
+        message:
+          'Explore simulated milestones, tasks, deliverables, and sample reporting. Content is illustrative only.',
+        type: 'INFO',
+        link: '/client/dashboard',
+        read: false,
+      },
+      {
+        userId: auraUser.id,
+        title: '[Demo] Illustrative Deliverables Ready for Review',
+        message:
+          'Two simulated deliverables (Website Wireframe & SEO Brief) are marked Pending Approval for demo walkthroughs.',
+        type: 'ACTION_REQUIRED',
+        link: '/client/deliverables',
+        read: false,
+      },
+      {
+        userId: auraUser.id,
+        title: '[Demo] Sample Monthly Growth Report Available',
+        message:
+          'Review the illustrative Month 1 sample growth report in Growth Reports.',
+        type: 'SUCCESS',
+        link: '/client/reports',
+        read: false,
+      },
+    ],
+  });
+
+  // Activity Log
+  await prisma.activityLog.create({
+    data: {
+      userId: auraUser.id,
+      businessId: auraBusiness.id,
+      action: 'DEMO_WORKSPACE_SEEDED',
+      entityType: 'Business',
+      entityId: auraBusiness.id,
+      metadata: JSON.stringify({
+        name: auraBusiness.name,
+        customerStatus: 'PROSPECT',
+        isDemoWorkspace: true,
+      }),
+    },
+  });
+
+  return { auraUser, auraBusiness };
+}
+
 async function main() {
+  const auraOnly = process.argv.includes('--aura-only');
+
+  if (!auraOnly && process.env.NODE_ENV === 'production' && process.env.ALLOW_DESTRUCTIVE_SEED !== 'true') {
+    console.error(
+      '❌ Refusing to run destructive seed wipe in production. Set ALLOW_DESTRUCTIVE_SEED=true only if intentional, or pass --aura-only.'
+    );
+    process.exit(1);
+  }
+
+  if (auraOnly) {
+    console.log('🌱 Seeding Aura Law Services demo workspace only (non-destructive)...');
+    const adminUser = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
+    const teamUser = await prisma.user.findFirst({ where: { role: 'TEAM_MEMBER' } });
+    await seedAuraDemoWorkspace(adminUser, teamUser);
+    console.log('✅ Aura Law Services demo workspace seeded cleanly.');
+    return;
+  }
+
   console.log('🌱 Starting VyparX database seed...');
 
-  // Clean existing data
+  // Clean existing data (development only)
   await prisma.activityLog.deleteMany({});
   await prisma.notification.deleteMany({});
   await prisma.supportRequest.deleteMany({});
+  await prisma.report.deleteMany({});
   await prisma.approval.deleteMany({});
   await prisma.deliverable.deleteMany({});
   await prisma.task.deleteMany({});
@@ -572,13 +1017,17 @@ async function main() {
     ],
   });
 
+  // 5. Aura Law Services — Demo Workspace (PROSPECT with isDemoWorkspace = true)
+  await seedAuraDemoWorkspace(adminUser, teamUser);
+
   console.log('✅ VyparX database seeded successfully!');
   console.log('--------------------------------------------------');
   console.log('Demo Credentials:');
-  console.log('1. Admin:    admin@demo.vyparx.local    / password123');
-  console.log('2. Team:     team@demo.vyparx.local     / password123');
-  console.log('3. Client:   client@demo.vyparx.local   / password123');
-  console.log('4. Prospect: business@demo.vyparx.local / password123');
+  console.log('1. Admin:         admin@demo.vyparx.local     / password123');
+  console.log('2. Team:          team@demo.vyparx.local      / password123');
+  console.log('3. Client:        client@demo.vyparx.local    / password123');
+  console.log('4. Prospect:      business@demo.vyparx.local  / password123');
+  console.log(`5. Aura Demo:     ${AURA_DEMO_EMAIL} / ${AURA_DEMO_PASSWORD} (PROSPECT + Demo Workspace)`);
   console.log('--------------------------------------------------');
 }
 

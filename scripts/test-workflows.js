@@ -32,6 +32,53 @@ async function runTests() {
     const prospect = await prisma.user.findUnique({ where: { email: 'business@demo.vyparx.local' }, include: { business: true } });
     assert(prospect && prospect.business && prospect.business.customerStatus === 'AUDIT_REQUESTED', '3. Demo prospect exists with AUDIT_REQUESTED status');
 
+    // Aura Demo Workspace verification
+    const aura = await prisma.user.findUnique({
+      where: { email: 'aura-demo@demo.vyparx.local' },
+      include: {
+        business: {
+          include: {
+            projects: { include: { milestones: true, tasks: true, deliverables: true } },
+            reports: true,
+            roadmaps: { include: { stages: true } },
+            leads: true,
+          },
+        },
+        notifications: true,
+      },
+    });
+    assert(
+      aura &&
+        aura.role === 'CLIENT' &&
+        aura.business &&
+        aura.business.customerStatus === 'PROSPECT' &&
+        aura.business.isDemoWorkspace === true,
+      '3b. Aura demo workspace exists with PROSPECT status and isDemoWorkspace=true'
+    );
+    assert(
+      aura.business.projects.length === 1 &&
+        aura.business.projects[0].milestones.length === 6 &&
+        aura.business.projects[0].tasks.some((t) => t.isClientVisible === true) &&
+        aura.business.projects[0].tasks.some((t) => t.isClientVisible === false),
+      '3c. Aura demo project has 6 milestones and both client-visible & internal tasks'
+    );
+    assert(
+      aura.business.projects[0].deliverables.some((d) => d.status === 'PENDING_APPROVAL') &&
+        aura.business.projects[0].deliverables.some((d) => d.status === 'APPROVED') &&
+        aura.business.reports.length >= 1 &&
+        aura.business.roadmaps[0]?.stages.length === 6 &&
+        aura.notifications.length >= 1,
+      '3d. Aura demo has pending/approved deliverables, sample report, 6 roadmap stages, and notifications'
+    );
+
+    const realActiveClientsCount = await prisma.business.count({
+      where: { customerStatus: 'ACTIVE_CLIENT', isDemoWorkspace: false },
+    });
+    assert(
+      realActiveClientsCount === 1,
+      '3e. Active client count excludes Aura demo workspace (remains 1 for Artisan Heritage Silks)'
+    );
+
     // TEST 2: Create a brand new user and simulate full onboarding
     const testEmail = `test_artisan_${Date.now()}@demo.vyparx.local`;
     const passwordHash = await bcrypt.hash('password123', 10);

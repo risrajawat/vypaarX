@@ -47,9 +47,9 @@ function LoginForm() {
     }
   };
 
-  const fillDemo = (demoEmail: string) => {
+  const fillDemo = (demoEmail: string, demoPassword = "password123") => {
     setEmail(demoEmail);
-    setPassword("password123");
+    setPassword(demoPassword);
     setError("");
   };
 
@@ -111,23 +111,41 @@ function LoginForm() {
         <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">
           Demo Quick-Fill Credentials
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => fillDemo("client@demo.vyparx.local")}
-            className="text-left p-2.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-xs transition"
-          >
-            <div className="font-bold text-slate-800">Active Client</div>
-            <div className="text-[10px] text-slate-500 truncate">Artisan Heritage Silks</div>
-          </button>
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => fillDemo("client@demo.vyparx.local")}
+              className="text-left p-2.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-xs transition"
+            >
+              <div className="font-bold text-slate-800">Active Client</div>
+              <div className="text-[10px] text-slate-500 truncate">Artisan Heritage Silks</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => fillDemo("business@demo.vyparx.local")}
+              className="text-left p-2.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-xs transition"
+            >
+              <div className="font-bold text-slate-800">New Prospect</div>
+              <div className="text-[10px] text-slate-500 truncate">Sharma Handicrafts</div>
+            </button>
+          </div>
 
           <button
             type="button"
-            onClick={() => fillDemo("business@demo.vyparx.local")}
-            className="text-left p-2.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-xs transition"
+            onClick={() => fillDemo("aura-demo@demo.vyparx.local", "AuraDemo@2026")}
+            className="w-full text-left p-2.5 rounded-lg border border-amber-200 bg-amber-50/70 hover:bg-amber-100/70 hover:border-amber-300 text-xs transition flex items-center justify-between gap-2"
           >
-            <div className="font-bold text-slate-800">New Prospect</div>
-            <div className="text-[10px] text-slate-500 truncate">Sharma Handicrafts</div>
+            <div className="min-w-0">
+              <div className="font-bold text-slate-900">Aura Law Services — Demo Workspace</div>
+              <div className="text-[10px] text-amber-800 truncate">
+                Simulated Client Portal • Prospect Demo (Illustrative Data)
+              </div>
+            </div>
+            <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900">
+              Demo
+            </span>
           </button>
         </div>
       </div>

@@ -12,6 +12,7 @@ import {
   Sparkles,
   Compass,
   Bell,
+  AlertTriangle,
 } from "lucide-react";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { ClientNotificationBell } from "@/components/client/notification-bell";
@@ -24,6 +25,7 @@ export default async function ClientLayout({
   children: React.ReactNode;
 }) {
   const { user, dbUser, business } = await requireClient();
+  const isDemo = Boolean(business.isDemoWorkspace);
   const phone = process.env.NEXT_PUBLIC_SUPPORT_PHONE || "+91 98765 43210";
 
   return (
@@ -41,20 +43,38 @@ export default async function ClientLayout({
                 Vypar<span className="text-blue-400">X</span>
               </span>
             </Link>
-            <span className="text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full uppercase">
-              Client
+            <span
+              className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase border ${
+                isDemo
+                  ? "bg-amber-500/20 text-amber-300 border-amber-500/30"
+                  : "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+              }`}
+            >
+              {isDemo ? "Demo" : "Client"}
             </span>
           </div>
 
           {/* Active Client Business Snippet */}
           <div className="px-5 py-3.5 bg-slate-800/60 border-b border-slate-800">
-            <div className="text-[11px] text-slate-400 font-medium">Active Portal:</div>
+            <div className="text-[11px] text-slate-400 font-medium">
+              {isDemo ? "Demo Client Workspace:" : "Active Portal:"}
+            </div>
             <div className="text-sm font-bold text-white truncate mt-0.5">
               {business.name}
             </div>
-            <div className="text-xs text-blue-400 font-medium mt-0.5 flex items-center gap-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              Stage: {business.growthStage?.replace("_", " ")}
+            <div
+              className={`text-xs font-medium mt-0.5 flex items-center gap-1 ${
+                isDemo ? "text-amber-300" : "text-blue-400"
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  isDemo ? "bg-amber-400" : "bg-emerald-400"
+                }`}
+              />
+              {isDemo
+                ? `Status: ${business.customerStatus} (Demo)`
+                : `Stage: ${business.growthStage?.replace("_", " ")}`}
             </div>
           </div>
 
@@ -146,12 +166,31 @@ export default async function ClientLayout({
             <h2 className="text-sm font-bold text-slate-800">
               {business.name}
             </h2>
-            <span className="text-xs text-slate-400 hidden sm:inline">• Active Client Portal</span>
+            <span
+              className={`text-xs hidden sm:inline ${
+                isDemo
+                  ? "font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full"
+                  : "text-slate-400"
+              }`}
+            >
+              {isDemo ? "• DEMO CLIENT WORKSPACE" : "• Active Client Portal"}
+            </span>
           </div>
           <ClientNotificationBell />
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+          {isDemo && (
+            <div
+              role="status"
+              className="mb-6 rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 py-3.5 text-xs sm:text-sm text-amber-950 shadow-sm flex items-start gap-3"
+            >
+              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <p className="leading-relaxed">
+                <strong className="font-bold">DEMO WORKSPACE</strong> — This is a simulated VyparX client experience. Project progress, reports and deliverables are illustrative and do not represent completed work for Aura Law Services.
+              </p>
+            </div>
+          )}
           {children}
         </main>
       </div>

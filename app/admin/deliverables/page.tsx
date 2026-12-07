@@ -141,7 +141,14 @@ export default function AdminDeliverablesPage() {
                   >
                     {d.status.replace("_", " ")}
                   </span>
-                  <span className="text-xs text-slate-400">{d.project?.business?.name}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-slate-400">{d.project?.business?.name}</span>
+                    {d.project?.business?.isDemoWorkspace && (
+                      <span className="text-[9px] font-bold px-2 py-0.5 rounded-full uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                        Demo
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div>
